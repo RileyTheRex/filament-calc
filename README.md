@@ -10,6 +10,12 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/example-fits.png" width="260" alt="250 g spool, 20.9 g print: 8.4% used">
+  <img src="docs/example-kg.png" width="260" alt="1 kg spool, 120 g print: 12% used">
+  <img src="docs/example-over.png" width="260" alt="Print bigger than spool turns red">
+</p>
+
 ---
 
 ## ⚙️ What it does

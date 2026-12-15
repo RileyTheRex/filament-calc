@@ -1,6 +1,6 @@
 """Filament Calc - what % of a spool does a print use?
 
-Enter the spool size (g) and the grams the slicer says the print uses.
+Enter the spool size and what the print uses, each in grams or kilograms.
 Run:  python filament_calc.py
 """
 import tkinter as tk
@@ -16,6 +16,11 @@ def num(s):
         return float(str(s).strip().replace(",", "."))
     except ValueError:
         return 0.0
+
+
+def to_grams(text, unit):
+    """Field text + unit ('g' or 'kg') -> grams."""
+    return num(text) * (1000 if unit == "kg" else 1)
 
 
 def usage(spool, used):
@@ -40,16 +45,16 @@ class App(tk.Tk):
         tk.Label(self, text="how much of the spool is this print?", bg=BG, fg=DIM, font=("Segoe UI", 10)).pack(
             pady=(0, 12))
 
-        self.spool = tk.StringVar(value="1000")
-        self.used = tk.StringVar()
-        self._field("⚖  Spool total (g)", self.spool)
+        self.spool, self.used = tk.StringVar(value="1000"), tk.StringVar()
+        self.spool_u, self.used_u = tk.StringVar(value="g"), tk.StringVar(value="g")
+        self._field("⚖  Spool total", self.spool, self.spool_u)
         presets = tk.Frame(self, bg=BG)
         presets.pack(pady=(0, 8))
         for g in (250, 500, 750, 1000, 2000):
-            tk.Button(presets, text=f"{g}", width=5, command=lambda g=g: self.spool.set(str(g)), bg=PANEL,
+            tk.Button(presets, text=f"{g}", width=5, command=lambda g=g: (self.spool_u.set("g"), self.spool.set(str(g))), bg=PANEL,
                       fg=GOLD, activebackground=GOLD, activeforeground=BG, relief="flat",
                       font=("Segoe UI", 9, "bold")).pack(side="left", padx=2)
-        self._field("🔥  Print uses (g)", self.used)
+        self._field("🔥  Print uses", self.used, self.used_u)
 
         self.pct = tk.Label(self, text="--%", bg=BG, fg=BRIGHT, font=("Segoe UI", 44, "bold"))
         self.pct.pack(pady=(10, 0))
@@ -59,18 +64,25 @@ class App(tk.Tk):
         self.info = tk.Label(self, text="", bg=BG, fg=GOLD, font=("Segoe UI", 12), height=2)
         self.info.pack()
 
-        for v in (self.spool, self.used):
+        for v in (self.spool, self.used, self.spool_u, self.used_u):
             v.trace_add("write", lambda *_: self.refresh())
         self.refresh()
 
-    def _field(self, label, var):
+    def _field(self, label, var, unit):
         tk.Label(self, text=label, bg=BG, fg=GOLD, font=FONT).pack(pady=(6, 2))
-        tk.Entry(self, textvariable=var, width=14, bg=PANEL, fg=BRIGHT, insertbackground=GOLD, relief="flat",
+        row = tk.Frame(self, bg=BG)
+        row.pack()
+        om = tk.OptionMenu(row, unit, "g", "kg")
+        om.config(bg=PANEL, fg=GOLD, activebackground=GOLD, activeforeground=BG, relief="flat",
+                  highlightthickness=0, font=("Segoe UI", 12, "bold"), width=3)
+        om["menu"].config(bg=PANEL, fg=GOLD)
+        om.pack(side="right", padx=(6, 0))
+        tk.Entry(row, textvariable=var, width=11, bg=PANEL, fg=BRIGHT, insertbackground=GOLD, relief="flat",
                  font=("Segoe UI", 16, "bold"), justify="center", highlightthickness=2,
-                 highlightbackground=DIM, highlightcolor=GOLD).pack()
+                 highlightbackground=DIM, highlightcolor=GOLD).pack(side="left")
 
     def refresh(self):
-        spool, used = num(self.spool.get()), num(self.used.get())
+        spool, used = to_grams(self.spool.get(), self.spool_u.get()), to_grams(self.used.get(), self.used_u.get())
         pct, left = usage(spool, used)
         self.bar.delete("all")
         if used <= 0 or spool <= 0:
@@ -96,5 +108,6 @@ if __name__ == "__main__":
     p, l = usage(250, 20.9)
     assert abs(p - 8.36) < 1e-9 and abs(l - 229.1) < 1e-9
     assert usage(0, 5) == (0.0, 0.0) and usage(100, 150)[1] < 0
+    assert to_grams("1.5", "kg") == 1500 and to_grams("20", "g") == 20
     assert num("1,5") == 1.5 and num("x") == 0.0
     App().mainloop()
